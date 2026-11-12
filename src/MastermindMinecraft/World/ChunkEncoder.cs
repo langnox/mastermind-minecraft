@@ -31,7 +31,7 @@ internal static class ChunkEncoder
             {
                 for (var z = 0; z < 16; z++)
                 {
-                    local[(x, BedrockY, z)] = Blocks.Simple("bedrock");
+                    local.TryAdd((x, BedrockY, z), Blocks.Simple("bedrock"));
                 }
             }
 

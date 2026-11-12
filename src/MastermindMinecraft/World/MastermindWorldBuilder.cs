@@ -13,6 +13,7 @@ internal sealed class MastermindWorldBuilder(GameRules rules)
         BuildWall(world);
         BuildBoard(world);
         BuildLadder(world);
+        BuildFloor(world);
         BuildEnclosure(world);
 
         foreach (var (control, commands) in Procedures())
@@ -59,6 +60,11 @@ internal sealed class MastermindWorldBuilder(GameRules rules)
             world.Set(new Position(layout.LadderX, y, BoardLayout.SlotZ), Blocks.Ladder(Direction.North));
         }
     }
+
+    private static void BuildFloor(WorldBlocks world) => world.Fill(
+        new Position(BoardLayout.EnclosureMinX, BoardLayout.FloorY, BoardLayout.EnclosureMinZ),
+        new Position(BoardLayout.EnclosureMaxX, BoardLayout.FloorY, BoardLayout.EnclosureMaxZ),
+        Blocks.Simple("polished_andesite"));
 
     private void BuildEnclosure(WorldBlocks world)
     {

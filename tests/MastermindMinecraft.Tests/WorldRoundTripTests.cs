@@ -53,7 +53,7 @@ public sealed class WorldRoundTripTests : IDisposable
 
         Assert.Contains(puts, put => put.Key.SequenceEqual(chunkKey));
         Assert.All(puts, put => Assert.InRange(BitConverter.ToInt32(put.Key, 0), -1, 1));
-        Assert.All(puts, put => Assert.InRange(BitConverter.ToInt32(put.Key, 4), -1, 1));
+        Assert.All(puts, put => Assert.InRange(BitConverter.ToInt32(put.Key, 4), -2, 1));
 
         var manifest = LevelDbLog.ReadRecords(File.ReadAllBytes(Path.Combine(directory, "Mastermind", "db", "MANIFEST-000001")));
         Assert.Single(manifest);
@@ -83,7 +83,7 @@ public sealed class WorldRoundTripTests : IDisposable
         Assert.Equal("minecraft:wall_sign", signName);
         Assert.Equal(2, signStates["facing_direction"].IntValue);
 
-        Assert.Equal("minecraft:bedrock", decoded[(0, 0, 0)].Name);
+        Assert.Equal("minecraft:polished_andesite", decoded[(0, 0, 0)].Name);
         Assert.Equal("minecraft:air", decoded[(15, 15, 15)].Name);
     }
 

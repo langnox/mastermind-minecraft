@@ -56,4 +56,23 @@ public class EnclosureTests
         Assert.All(World.CommandBlocks.Keys, p => Assert.InRange(p.Z, BoardLayout.EnclosureMinZ + 1, BoardLayout.EnclosureMaxZ - 1));
         Assert.All(World.CommandBlocks.Keys, p => Assert.InRange(p.X, BoardLayout.EnclosureMinX + 1, BoardLayout.EnclosureMaxX - 1));
     }
+
+    [Fact]
+    public void Floor_covers_platform_and_ring_and_board_has_room()
+    {
+        for (var x = BoardLayout.EnclosureMinX; x <= BoardLayout.EnclosureMaxX; x++)
+        {
+            for (var z = BoardLayout.EnclosureMinZ; z <= BoardLayout.EnclosureMaxZ; z++)
+            {
+                Assert.Equal("minecraft:polished_andesite", World.Placed[new Position(x, BoardLayout.FloorY, z)].Name);
+            }
+        }
+
+        var spawn = Layout.Spawn;
+        Assert.True(spawn.Z - BoardLayout.EnclosureMinZ >= 20);
+        Assert.True(BoardLayout.MinX - BoardLayout.EnclosureMinX >= 8);
+        Assert.True(BoardLayout.EnclosureMaxX - Layout.MaxX >= 8);
+        Assert.True(BoardLayout.BannerZ < BoardLayout.EnclosureMinZ);
+        Assert.True(spawn.Z < BoardLayout.WallZ);
+    }
 }
