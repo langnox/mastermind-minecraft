@@ -65,6 +65,8 @@ internal sealed class MastermindWorldBuilder(GameRules rules)
         var path = SnakePath.Lay(start, commands.Count, BoardLayout.WallZ + 1, BoardLayout.ChainMaxZ);
 
         world.Set(BoardLayout.Button(control), Blocks.StoneButton(Direction.North));
+        world.PlaceSign(BoardLayout.Sign(control), Direction.North, BoardLayout.Label(control));
+
         for (var i = 0; i < path.Count; i++)
         {
             var (position, facing) = path[i];

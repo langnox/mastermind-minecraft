@@ -77,6 +77,11 @@ public sealed class WorldRoundTripTests : IDisposable
         Assert.Equal("minecraft:stone_button", stoneButtonName);
         Assert.Equal(2, stoneButtonStates["facing_direction"].IntValue);
 
+        var signPosition = BoardLayout.Sign(Control.Submit);
+        var (signName, signStates) = decoded[(signPosition.X, signPosition.Y & 15, signPosition.Z)];
+        Assert.Equal("minecraft:wall_sign", signName);
+        Assert.Equal(2, signStates["facing_direction"].IntValue);
+
         Assert.Equal("minecraft:bedrock", decoded[(0, 0, 0)].Name);
         Assert.Equal("minecraft:air", decoded[(15, 15, 15)].Name);
     }
@@ -96,9 +101,29 @@ public sealed class WorldRoundTripTests : IDisposable
             entities.Add(file.RootTag!);
         }
 
+        Assert.Equal(world.CommandBlocks.Count + world.Signs.Count, entities.Count);
+
+        var signs = entities.Where(entity => entity["id"].StringValue == "Sign").ToList();
+        entities = [.. entities.Where(entity => entity["id"].StringValue == "CommandBlock")];
+
         Assert.Equal(world.CommandBlocks.Count, entities.Count);
         Assert.Equal(3, entities.Count(entity => entity["LPCommandMode"].IntValue == 0));
         Assert.All(entities, entity => Assert.Equal(entity["LPCommandMode"].IntValue == 1 ? 1 : 0, entity["auto"].ByteValue));
+
+        Assert.Equal(3, signs.Count);
+
+        foreach (var control in Enum.GetValues<Control>())
+        {
+            var position = BoardLayout.Sign(control);
+            var sign = signs.Single(entity => entity["x"].IntValue == position.X && entity["y"].IntValue == position.Y && entity["z"].IntValue == position.Z);
+            var front = (NbtCompound)sign["FrontText"];
+
+            Assert.Equal(BoardLayout.Label(control), front["Text"].StringValue);
+            Assert.Equal(-16777216, front["SignTextColor"].IntValue);
+            Assert.Equal("", ((NbtCompound)sign["BackText"])["Text"].StringValue);
+            Assert.Equal(1, sign["IsWaxed"].ByteValue);
+            Assert.Equal(BoardLayout.Button(control).Offset(y: 1), position);
+        }
 
         var submit = BoardLayout.ControlBlock(Control.Submit);
         var first = entities.Single(entity => entity["x"].IntValue == submit.X && entity["y"].IntValue == submit.Y && entity["z"].IntValue == submit.Z);

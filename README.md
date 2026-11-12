@@ -24,7 +24,7 @@ The board is a tall wall with one row for each guess. The bottom row is the firs
 
 This version is not finished. Only New game and placing wool work. Submit and Clear row do not work yet, so the game cannot score your guess.
 
-The three buttons are at the foot of the wall. From left to right they are Clear row, Submit and New game.
+The three buttons are at the foot of the wall. From left to right they are Clear row, Submit and New game. A sign above each button says what it does.
 
 1. Press the New game button. The game picks a new code and clears the board. You are put in Adventure mode, and your hotbar fills with wool in the six colors and shears.
 2. Place wool in the four slots of the bottom row. You can only place wool on the gold blocks, and you can break wool with the shears.

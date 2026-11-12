@@ -40,7 +40,9 @@ internal static class ChunkEncoder
                 puts.Add((ChunkKey(chunkX, chunkZ, SubChunkTag, subChunk.Key), SubChunk(subChunk.Key, subChunk.ToDictionary())));
             }
 
-            var entities = world.CommandBlocks.Values.Select(entity => (entity.Position, Tag: entity.ToNbt()))                .Where(entity => entity.Position.X >> 4 == chunkX && entity.Position.Z >> 4 == chunkZ)
+            var entities = world.CommandBlocks.Values.Select(entity => (entity.Position, Tag: entity.ToNbt()))
+                .Concat(world.Signs.Values.Select(entity => (entity.Position, Tag: entity.ToNbt())))
+                .Where(entity => entity.Position.X >> 4 == chunkX && entity.Position.Z >> 4 == chunkZ)
                 .OrderBy(entity => entity.Position.X)
                 .ThenBy(entity => entity.Position.Y)
                 .ThenBy(entity => entity.Position.Z)

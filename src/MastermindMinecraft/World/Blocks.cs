@@ -16,6 +16,10 @@ internal static class Blocks
         ("facing_direction", (int)facing),
         ("button_pressed_bit", false));
 
+    internal static Block WallSign(Direction facing) => new(
+        "minecraft:wall_sign",
+        ("facing_direction", (int)facing));
+
     internal static Block Ladder(Direction facing) => new(
         "minecraft:ladder",
         ("facing_direction", (int)facing));

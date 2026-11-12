@@ -6,6 +6,8 @@ internal sealed class WorldBlocks
 
     internal Dictionary<Position, CommandBlockEntity> CommandBlocks { get; } = [];
 
+    internal Dictionary<Position, SignEntity> Signs { get; } = [];
+
     internal void Set(Position position, Block block) => Placed[position] = block;
 
     internal void Fill(Position from, Position to, Block block)
@@ -20,6 +22,12 @@ internal sealed class WorldBlocks
                 }
             }
         }
+    }
+
+    internal void PlaceSign(Position position, Direction facing, string text)
+    {
+        Set(position, Blocks.WallSign(facing));
+        Signs[position] = new SignEntity(position, text);
     }
 
     internal void PlaceCommandBlock(Position position, Direction facing, CommandMode mode, string command)

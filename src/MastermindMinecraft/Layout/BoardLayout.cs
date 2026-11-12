@@ -52,4 +52,15 @@ internal sealed class BoardLayout(GameRules rules)
 
     internal static Position ControlBlock(Control control) => new(ControlX(control), ControlY, WallZ);
 
-    internal static Position Button(Control control) => new(ControlX(control), ControlY, SlotZ);}
+    internal static Position Button(Control control) => new(ControlX(control), ControlY, SlotZ);
+
+    internal static Position Sign(Control control) => Button(control).Offset(y: 1);
+
+    internal static string Label(Control control) => control switch
+    {
+        Control.ClearRow => "Clear row",
+        Control.Submit => "Submit",
+        Control.NewGame => "New game",
+        _ => throw new ArgumentOutOfRangeException(nameof(control))
+    };
+}
