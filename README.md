@@ -22,12 +22,17 @@ The goal is to find a secret code of four colors. Each color is a wool block, an
 
 The board is a tall wall with one row for each guess. The bottom row is the first guess. You start next to a ladder at the foot of the wall, and the ladder reaches the higher rows.
 
-This version is not finished. Only New game and placing wool work. Submit and Clear row do not work yet, so the game cannot score your guess.
-
 The three buttons are at the foot of the wall. From left to right they are Clear row, Submit and New game. A sign above each button says what it does.
 
 1. Press the New game button. The game picks a new code and clears the board. You are put in Adventure mode, and your hotbar fills with wool in the six colors and shears.
-2. Place wool in the four slots of the bottom row. You can only place wool on the gold blocks, and you can break wool with the shears.
+2. Place wool in the four slots of the active row. The active row is the one with gold blocks, and you can only place wool on gold.
+3. Press Submit. The game scores your guess with black and white blocks next to the row. A black block means one wool has the right color in the right place. A white block means one wool has a right color in the wrong place. The blocks are not in the same order as the slots.
+4. If the code is not cracked, the gold moves up to the next row. Repeat from step 2.
+5. You win when all four blocks are black. You lose when the 10th guess is wrong. Either way, the code is shown at the top of the wall.
+
+If you place a wool block in the wrong slot, break it with the shears, or press Clear row to remove all the wool from the active row.
+
+The game also tells you in the chat what it does.
 
 ## Getting the code onto your machine
 

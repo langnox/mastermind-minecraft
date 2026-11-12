@@ -56,7 +56,7 @@ internal static class NewGameProcedure
         var destroyable = string.Join(',', rules.Colours.Select(colour => $"\"{colour.Wool}\""));
         commands.Add($$$"""replaceitem entity @a slot.hotbar {{{rules.Colours.Count}}} shears 1 0 {"minecraft:can_destroy":{"blocks":[{{{destroyable}}}]},"minecraft:item_lock":{"mode":"lock_in_slot"}}""");
 
-        commands.Add(Tell("New game. Fill the row with wool and press Submit."));
+        commands.Add(Tell("New game started. Place 4 wool in row 1 and press Submit."));
         commands.Add(Set(State, Playing));
         return commands;
     }

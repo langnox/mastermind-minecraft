@@ -11,6 +11,7 @@ internal static class ClearRowProcedure
             commands.Add(ClearSlots(rules, row), Matches(State, Playing.ToString()), Matches(Row, row.ToString()));
         }
 
+        commands.Add(Tell("Row cleared."), Matches(State, Playing.ToString()));
         return commands;
     }
 

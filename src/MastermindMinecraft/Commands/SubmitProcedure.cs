@@ -13,6 +13,7 @@ internal static class SubmitProcedure
         var lastRow = rules.Guesses - 1;
         var commands = new CommandSequence
         {
+            Tell("Checking guess..."),
             Set(Filled, 0),
             Set(Match, 0),
             ReadRow(rules)
@@ -21,10 +22,13 @@ internal static class SubmitProcedure
         var complete = Matches(Filled, length.ToString());
         var playing = Matches(State, Playing.ToString());
 
-        commands.Add(Tell("Fill every slot of the row first."), playing, $"unless score {Filled} {Objective} matches {length}");
+        commands.Add(Tell("Press New game first."), $"unless score {State} {Objective} matches {Playing}");
+        commands.Add(Tell($"Fill all {NumberWord(length)} slots."), playing, $"unless score {Filled} {Objective} matches {length}");
 
         commands.Add(ScoringProcedure.Build(rules), complete);
-        commands.Add($$$"""tellraw @a {"rawtext":[{"text":"Black: "},{"score":{"name":"{{{Black}}}","objective":"{{{Objective}}}"}},{"text":" White: "},{"score":{"name":"{{{White}}}","objective":"{{{Objective}}}"}}]}""", complete);
+        commands.Add(Operation(Shown, "=", Row), complete);
+        commands.Add(Add(Shown, 1), complete);
+        commands.Add(Tell("Row ", Value(Shown), ": ", Value(Black), " black, ", Value(White), " white"), complete);
         commands.Add(ShowFeedback(rules, layout), complete);
 
         commands.Add(Set(Match, Advance), complete);
@@ -36,7 +40,7 @@ internal static class SubmitProcedure
         var advance = Matches(Match, Advance.ToString());
 
         commands.Add(Set(State, Scoreboard.Won), won);
-        commands.Add(Tell("You cracked the code."), won);
+        commands.Add(Tell("You won in ", Value(Shown), " guesses!"), won);
         commands.Add(Set(State, Scoreboard.Lost), lost);
         commands.Add(Tell("Out of guesses. The code is revealed above."), lost);
         commands.Add(RevealSecret(rules, layout), Matches(Match, $"{Win}..{Lose}"));
@@ -47,8 +51,19 @@ internal static class SubmitProcedure
         }
 
         commands.Add(Add(Row, 1), advance);
+        commands.Add(Operation(Shown, "=", Row), advance);
+        commands.Add(Add(Shown, 1), advance);
+        commands.Add(Tell("Row ", Value(Shown), " is active."), advance);
         return commands;
     }
+
+    private static string NumberWord(int number) => number switch
+    {
+        3 => "three",
+        4 => "four",
+        5 => "five",
+        _ => number.ToString()
+    };
 
     private static CommandSequence ReadRow(GameRules rules)
     {
