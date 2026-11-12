@@ -34,6 +34,8 @@ If you place a wool block in the wrong slot, break it with the shears, or press 
 
 The game also tells you in the chat what it does.
 
+To see how the game works, look behind the wall. Signs there explain the command blocks.
+
 ## Getting the code onto your machine
 
 You need Git, a free program that copies projects like this one onto your computer.

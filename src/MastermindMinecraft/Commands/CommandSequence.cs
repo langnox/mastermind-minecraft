@@ -4,21 +4,55 @@ internal sealed class CommandSequence : IReadOnlyList<string>
 {
     private const string ExecutePrefix = "execute ";
 
-    private readonly List<string> commands = [];
+    private readonly List<(string Command, string Section, string Description)> entries = [];
+    private string currentSection = "";
+    private string pendingDescription = "";
 
-    public int Count => commands.Count;
+    public int Count => entries.Count;
 
-    public string this[int index] => commands[index];
+    public string this[int index] => entries[index].Command;
+
+    internal string SectionOf(int index) => entries[index].Section;
+
+    internal string DescriptionOf(int index) => entries[index].Description;
+
+    internal IEnumerable<(string Name, int Start)> Sections()
+    {
+        for (var i = 0; i < entries.Count; i++)
+        {
+            if (i == 0 || entries[i].Section != entries[i - 1].Section)
+            {
+                yield return (entries[i].Section, i);
+            }
+        }
+    }
+
+    internal CommandSequence Begin(string section)
+    {
+        currentSection = section;
+        return this;
+    }
+
+    internal CommandSequence Describe(string description)
+    {
+        pendingDescription = description;
+        return this;
+    }
 
     internal CommandSequence Add(string command)
     {
-        commands.Add(command);
+        entries.Add((command, currentSection, pendingDescription));
+        pendingDescription = "";
         return this;
     }
 
     internal CommandSequence Add(CommandSequence sequence)
     {
-        commands.AddRange(sequence);
+        foreach (var (command, section, description) in sequence.entries.ToList())
+        {
+            entries.Add((command, section.Length > 0 ? section : currentSection, description));
+        }
+
         return this;
     }
 
@@ -30,15 +64,15 @@ internal sealed class CommandSequence : IReadOnlyList<string>
     {
         var result = new CommandSequence();
 
-        foreach (var command in commands)
+        foreach (var (command, section, description) in entries)
         {
-            result.Add(Wrap(command, conditions));
+            result.entries.Add((Wrap(command, conditions), section, description));
         }
 
         return result;
     }
 
-    public IEnumerator<string> GetEnumerator() => commands.GetEnumerator();
+    public IEnumerator<string> GetEnumerator() => entries.Select(entry => entry.Command).GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 

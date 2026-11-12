@@ -30,9 +30,9 @@ internal sealed class WorldBlocks
         Signs[position] = new SignEntity(position, text);
     }
 
-    internal void PlaceCommandBlock(Position position, Direction facing, CommandMode mode, string command)
+    internal void PlaceCommandBlock(Position position, Direction facing, CommandMode mode, string command, string customName = "")
     {
         Set(position, Blocks.CommandBlock(mode, facing));
-        CommandBlocks[position] = new CommandBlockEntity(position, mode, command);
+        CommandBlocks[position] = new CommandBlockEntity(position, mode, command, customName);
     }
 }

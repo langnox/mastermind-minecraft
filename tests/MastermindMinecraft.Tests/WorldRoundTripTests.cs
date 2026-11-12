@@ -111,7 +111,7 @@ public sealed class WorldRoundTripTests : IDisposable
         Assert.Equal(3, entities.Count(entity => entity["LPCommandMode"].IntValue == 0));
         Assert.All(entities, entity => Assert.Equal(entity["LPCommandMode"].IntValue == 1 ? 1 : 0, entity["auto"].ByteValue));
 
-        Assert.Equal(3, signs.Count);
+        Assert.Equal(world.Signs.Count, signs.Count);
 
         foreach (var control in Enum.GetValues<Control>())
         {

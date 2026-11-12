@@ -7,7 +7,7 @@ internal enum CommandMode
     Repeat = 2
 }
 
-internal sealed record CommandBlockEntity(Position Position, CommandMode Mode, string Command)
+internal sealed record CommandBlockEntity(Position Position, CommandMode Mode, string Command, string CustomName = "")
 {
     internal NbtCompound ToNbt()
     {
@@ -22,7 +22,7 @@ internal sealed record CommandBlockEntity(Position Position, CommandMode Mode, s
             new NbtInt("z", Position.Z),
             new NbtByte("isMovable", 1),
             new NbtString("Command", Command),
-            new NbtString("CustomName", ""),
+            new NbtString("CustomName", CustomName),
             new NbtInt("LPCommandMode", (int)Mode),
             new NbtByte("LPConditionalMode", 0),
             new NbtByte("LPRedstoneMode", (byte)(chain ? 0 : 1)),

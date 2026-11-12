@@ -11,51 +11,60 @@ internal static class SubmitProcedure
     {
         var length = rules.CodeLength;
         var lastRow = rules.Guesses - 1;
-        var commands = new CommandSequence
-        {
-            Tell("Checking guess..."),
-            Set(Filled, 0),
-            Set(Match, 0),
-            ReadRow(rules)
-        };
+        var commands = new CommandSequence();
+
+        commands.Begin("Announce; clear flags filled and m");
+        commands.Describe("Chat: checking guess").Add(Tell("Checking guess..."));
+        commands.Describe("filled = 0").Add(Set(Filled, 0));
+        commands.Describe("m = 0").Add(Set(Match, 0));
+        commands.Add(ReadRow(rules));
 
         var complete = Matches(Filled, length.ToString());
         var playing = Matches(State, Playing.ToString());
 
-        commands.Add(Tell("Press New game first."), $"unless score {State} {Objective} matches {Playing}");
-        commands.Add(Tell($"Fill all {NumberWord(length)} slots."), playing, $"unless score {Filled} {Objective} matches {length}");
+        commands.Begin("Warn if idle or row not full");
+        commands.Describe("Chat: game not started").Add(Tell("Press New game first."), $"unless score {State} {Objective} matches {Playing}");
+        commands.Describe("Chat: row not full").Add(Tell($"Fill all {NumberWord(length)} slots."), playing, $"unless score {Filled} {Objective} matches {length}");
 
         commands.Add(ScoringProcedure.Build(rules), complete);
-        commands.Add(Operation(Shown, "=", Row), complete);
-        commands.Add(Add(Shown, 1), complete);
-        commands.Add(Tell("Row ", Value(Shown), ": ", Value(Black), " black, ", Value(White), " white"), complete);
+        commands.Begin("Print the row score in chat");
+        commands.Describe("shown = row (for display)").Add(Operation(Shown, "=", Row), complete);
+        commands.Describe("shown += 1 (rows count from 1)").Add(Add(Shown, 1), complete);
+        commands.Describe("Chat: black and white counts").Add(Tell("Row ", Value(Shown), ": ", Value(Black), " black, ", Value(White), " white"), complete);
         commands.Add(ShowFeedback(rules, layout), complete);
 
-        commands.Add(Set(Match, Advance), complete);
-        commands.Add(Set(Match, Lose), complete, Matches(Row, lastRow.ToString()));
-        commands.Add(Set(Match, Win), complete, Matches(Black, length.ToString()));
+        commands.Begin("m: 1 win, 2 lose, 3 next row");
+        commands.Describe("m = 3: go to the next row").Add(Set(Match, Advance), complete);
+        commands.Describe("m = 2 when this was the last row").Add(Set(Match, Lose), complete, Matches(Row, lastRow.ToString()));
+        commands.Describe($"m = 1 when black = {length}").Add(Set(Match, Win), complete, Matches(Black, length.ToString()));
 
         var won = Matches(Match, Win.ToString());
         var lost = Matches(Match, Lose.ToString());
         var advance = Matches(Match, Advance.ToString());
 
-        commands.Add(Set(State, Scoreboard.Won), won);
-        commands.Add(Tell("You won in ", Value(Shown), " guesses!"), won);
+        commands.Begin("Win: state = won, say so");
+        commands.Describe("state = won").Add(Set(State, Scoreboard.Won), won);
+        commands.Describe("Chat: won in shown guesses").Add(Tell("You won in ", Value(Shown), " guesses!"), won);
+        commands.Begin("Draw 'you win' on the far wall");
         commands.Add(BannerProcedure.Build(rules, BannerProcedure.Win), won);
-        commands.Add(Set(State, Scoreboard.Lost), lost);
+        commands.Begin("Lose: state = lost, say so");
+        commands.Describe("state = lost").Add(Set(State, Scoreboard.Lost), lost);
+        commands.Describe("Chat: out of guesses").Add(Tell("Out of guesses. The code is revealed above."), lost);
+        commands.Begin("Draw 'you lose' on the far wall");
         commands.Add(BannerProcedure.Build(rules, BannerProcedure.Lose), lost);
-        commands.Add(Tell("Out of guesses. The code is revealed above."), lost);
         commands.Add(RevealSecret(rules, layout), Matches(Match, $"{Win}..{Lose}"));
 
         for (var row = 0; row < lastRow; row++)
         {
+            commands.Begin($"Row {row + 1} done: gold base moves to row {row + 2}");
             commands.Add(SwapBases(rules, row), advance, Matches(Row, row.ToString()));
         }
 
-        commands.Add(Add(Row, 1), advance);
-        commands.Add(Operation(Shown, "=", Row), advance);
-        commands.Add(Add(Shown, 1), advance);
-        commands.Add(Tell("Row ", Value(Shown), " is active."), advance);
+        commands.Begin("Add 1 to row and announce it");
+        commands.Describe("row += 1").Add(Add(Row, 1), advance);
+        commands.Describe("shown = row").Add(Operation(Shown, "=", Row), advance);
+        commands.Describe("shown += 1").Add(Add(Shown, 1), advance);
+        commands.Describe("Chat: next row is active").Add(Tell("Row ", Value(Shown), " is active."), advance);
         return commands;
     }
 
@@ -71,25 +80,31 @@ internal static class SubmitProcedure
     {
         var commands = new CommandSequence();
 
+        commands.Begin("Mark g0..g3 empty (-1)");
+
         for (var k = 0; k < rules.CodeLength; k++)
         {
-            commands.Add(Set(Guess(k), NoColour));
+            commands.Describe($"g{k} = -1 (slot empty)").Add(Set(Guess(k), NoColour));
         }
 
         for (var row = 0; row < rules.Guesses; row++)
         {
+            commands.Begin($"Read row {row + 1} wool into g0..g3");
+
             for (var k = 0; k < rules.CodeLength; k++)
             {
                 for (var colour = 0; colour < rules.Colours.Count; colour++)
                 {
-                    commands.Add(Set(Guess(k), colour), Matches(Row, row.ToString()), $"if block {BoardLayout.Slot(row, k)} {rules.Colours[colour].Wool}");
+                    commands.Describe($"If slot {k + 1} is {rules.Colours[colour].Name} wool, g{k} = {colour}").Add(Set(Guess(k), colour), Matches(Row, row.ToString()), $"if block {BoardLayout.Slot(row, k)} {rules.Colours[colour].Wool}");
                 }
             }
         }
 
+        commands.Begin("Count slots holding wool in filled");
+
         for (var k = 0; k < rules.CodeLength; k++)
         {
-            commands.Add(Add(Filled, 1), Matches(State, Playing.ToString()), Matches(Guess(k), "0.."));
+            commands.Describe($"filled += 1 if g{k} holds wool").Add(Add(Filled, 1), Matches(State, Playing.ToString()), Matches(Guess(k), "0.."));
         }
 
         return commands;
@@ -101,13 +116,15 @@ internal static class SubmitProcedure
 
         for (var row = 0; row < rules.Guesses; row++)
         {
+            commands.Begin($"Show row {row + 1} pegs on the wall");
+
             for (var cell = 0; cell < rules.CodeLength; cell++)
             {
                 var position = layout.Feedback(row, cell);
                 var onRow = Matches(Row, row.ToString());
 
-                commands.Add($"setblock {position} {rules.BlackPeg}", onRow, Matches(Black, $"{cell + 1}.."));
-                commands.Add($"setblock {position} {rules.WhitePeg}", onRow, Matches(Black, $"..{cell}"), Matches(BlackWhite, $"{cell + 1}.."));
+                commands.Describe($"Cell {cell + 1}: black peg if black >= {cell + 1}").Add($"setblock {position} {rules.BlackPeg}", onRow, Matches(Black, $"{cell + 1}.."));
+                commands.Describe($"Cell {cell + 1}: white peg if no black here").Add($"setblock {position} {rules.WhitePeg}", onRow, Matches(Black, $"..{cell}"), Matches(BlackWhite, $"{cell + 1}.."));
             }
         }
 
@@ -118,11 +135,12 @@ internal static class SubmitProcedure
     {
         var commands = new CommandSequence();
 
+        commands.Begin("Reveal secret s0..s3 above board");
         for (var k = 0; k < rules.CodeLength; k++)
         {
             for (var colour = 0; colour < rules.Colours.Count; colour++)
             {
-                commands.Add($"setblock {layout.Reveal(k)} {rules.Colours[colour].Wool}", Matches(Secret(k), colour.ToString()));
+                commands.Describe($"If s{k} = {colour}, reveal {rules.Colours[colour].Name} wool").Add($"setblock {layout.Reveal(k)} {rules.Colours[colour].Wool}", Matches(Secret(k), colour.ToString()));
             }
         }
 
@@ -135,12 +153,12 @@ internal static class SubmitProcedure
 
         for (var k = 0; k < rules.CodeLength; k++)
         {
-            commands.Add($"setblock {BoardLayout.Base(row, k)} {NewGameProcedure.InactiveBase}");
+            commands.Describe($"Slot {k + 1} base of row {row + 1}: gray").Add($"setblock {BoardLayout.Base(row, k)} {NewGameProcedure.InactiveBase}");
         }
 
         for (var k = 0; k < rules.CodeLength; k++)
         {
-            commands.Add($"setblock {BoardLayout.Base(row + 1, k)} {NewGameProcedure.ActiveBase}");
+            commands.Describe($"Slot {k + 1} base of row {row + 2}: gold").Add($"setblock {BoardLayout.Base(row + 1, k)} {NewGameProcedure.ActiveBase}");
         }
 
         return commands;

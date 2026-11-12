@@ -35,7 +35,7 @@ internal static class BannerProcedure
 
                     foreach (var (start, end) in Runs(glyph[row]))
                     {
-                        commands.Add($"fill {left + start * scale} {y} {BoardLayout.BannerZ} {left + (end + 1) * scale - 1} {y + scale - 1} {BoardLayout.BannerZ} {block}");
+                        commands.Describe($"Paint part of letter '{letter}'").Add($"fill {left + start * scale} {y} {BoardLayout.BannerZ} {left + (end + 1) * scale - 1} {y + scale - 1} {BoardLayout.BannerZ} {block}");
                     }
                 }
 
@@ -52,10 +52,9 @@ internal static class BannerProcedure
         var width = Messages.Max(lines => lines.Max(PixelFont.Measure)) * BoardLayout.BannerScale;
         var height = (Messages.Max(lines => lines.Count) * (PixelFont.Height + 1) - 1) * BoardLayout.BannerScale;
         var minX = BoardLayout.BannerCentreX - width / 2;
-        var commands = new CommandSequence
-        {
-            $"fill {minX} {BoardLayout.BannerBottomY} {BoardLayout.BannerZ} {minX + width - 1} {BoardLayout.BannerBottomY + height - 1} {BoardLayout.BannerZ} air"
-        };
+        var commands = new CommandSequence();
+
+        commands.Describe("Erase the far-wall text").Add($"fill {minX} {BoardLayout.BannerBottomY} {BoardLayout.BannerZ} {minX + width - 1} {BoardLayout.BannerBottomY + height - 1} {BoardLayout.BannerZ} air");
         return commands;
     }
 

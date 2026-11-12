@@ -71,6 +71,14 @@ internal sealed class BoardLayout(GameRules rules)
 
     internal static Position Sign(Control control) => Button(control).Offset(y: 1);
 
+    internal static string Heading(Control control) => control switch
+    {
+        Control.ClearRow => "CLEAR ROW chain: empty the active row",
+        Control.Submit => "SUBMIT chain: check the guess",
+        Control.NewGame => "NEW GAME chain: reset the board",
+        _ => throw new ArgumentOutOfRangeException(nameof(control))
+    };
+
     internal static string Label(Control control) => control switch
     {
         Control.ClearRow => "Clear row",

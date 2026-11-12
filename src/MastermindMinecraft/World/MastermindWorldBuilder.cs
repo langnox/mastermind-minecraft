@@ -19,6 +19,7 @@ internal sealed class MastermindWorldBuilder(GameRules rules)
         foreach (var (control, commands) in Procedures())
         {
             BuildControl(world, control, commands);
+            BuildSectionSigns(world, control, commands);
         }
 
         return world;
@@ -89,7 +90,57 @@ internal sealed class MastermindWorldBuilder(GameRules rules)
         for (var i = 0; i < path.Count; i++)
         {
             var (position, facing) = path[i];
-            world.PlaceCommandBlock(position, facing, i == 0 ? CommandMode.Impulse : CommandMode.Chain, commands[i]);
+            world.PlaceCommandBlock(position, facing, i == 0 ? CommandMode.Impulse : CommandMode.Chain, commands[i], commands.DescriptionOf(i));
         }
+    }
+
+    private const char Newline = (char)10;
+    internal const int SignLineLength = 15;
+    internal const int SignLines = 4;
+
+    private static void BuildSectionSigns(WorldBlocks world, Control control, CommandSequence commands)
+    {
+        var path = SnakePath.Lay(BoardLayout.ControlBlock(control), commands.Count, BoardLayout.WallZ + 1, BoardLayout.ChainMaxZ);
+
+        foreach (var (name, start) in commands.Sections())
+        {
+            if (start == 0)
+            {
+                var below = path[0].Position.Offset(x: 1, z: 1);
+
+                world.PlaceSign(below, Direction.South, Wrap(BoardLayout.Heading(control)));
+                world.PlaceSign(below.Offset(y: 1), Direction.South, Wrap(name));
+                continue;
+            }
+
+            var position = path[start].Position.Offset(x: 1);
+
+            if (!world.Placed.ContainsKey(position))
+            {
+                world.PlaceSign(position, Direction.East, Wrap(name));
+            }
+        }
+    }
+
+    private static string Wrap(string text)
+    {
+        var lines = new List<string>();
+        var line = "";
+
+        foreach (var word in text.Split(' '))
+        {
+            if (line.Length > 0 && line.Length + 1 + word.Length > SignLineLength)
+            {
+                lines.Add(line);
+                line = word;
+            }
+            else
+            {
+                line = line.Length == 0 ? word : $"{line} {word}";
+            }
+        }
+
+        lines.Add(line);
+        return string.Join(Newline, lines);
     }
 }

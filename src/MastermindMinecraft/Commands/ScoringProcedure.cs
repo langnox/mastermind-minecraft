@@ -11,25 +11,31 @@ internal static class ScoringProcedure
         var length = rules.CodeLength;
         var commands = new CommandSequence();
 
-        for (var k = 0; k < length; k++)
-        {
-            commands.Add(Operation(Hint(k), "=", Guess(k)));
-            commands.Add(Operation(Temp(k), "=", Secret(k)));
-        }
-
-        commands.Add(Set(Black, 0));
-        commands.Add(Set(White, 0));
+        commands.Begin("Copy guess g and code s to h and t");
 
         for (var k = 0; k < length; k++)
         {
-            commands.Add(Add(Black, 1), AreEqual(Hint(k), Temp(k)));
-            commands.Add(Set(Hint(k), GuessConsumed), AreEqual(Hint(k), Temp(k)));
-            commands.Add(Set(Temp(k), SecretConsumed), Matches(Hint(k), GuessConsumed.ToString()));
+            commands.Describe($"h{k} = g{k}").Add(Operation(Hint(k), "=", Guess(k)));
+            commands.Describe($"t{k} = s{k}").Add(Operation(Temp(k), "=", Secret(k)));
         }
+
+        commands.Describe("black = 0").Add(Set(Black, 0));
+        commands.Describe("white = 0").Add(Set(White, 0));
+
+        commands.Begin("Black: right colour and place; mark both used");
+
+        for (var k = 0; k < length; k++)
+        {
+            commands.Describe($"black += 1 when h{k} = t{k}").Add(Add(Black, 1), AreEqual(Hint(k), Temp(k)));
+            commands.Describe($"h{k} = -2 (used) when h{k} = t{k}").Add(Set(Hint(k), GuessConsumed), AreEqual(Hint(k), Temp(k)));
+            commands.Describe($"t{k} = -1 (used) when h{k} was used").Add(Set(Temp(k), SecretConsumed), Matches(Hint(k), GuessConsumed.ToString()));
+        }
+
+        commands.Begin("White: right colour, wrong place; mark used");
 
         for (var i = 0; i < length; i++)
         {
-            commands.Add(Set(Match, 0));
+            commands.Describe($"m = 0: h{i} not matched yet").Add(Set(Match, 0));
 
             for (var j = 0; j < length; j++)
             {
@@ -37,15 +43,16 @@ internal static class ScoringProcedure
                 var same = AreEqual(Hint(i), Temp(j));
                 var matched = Matches(Temp(j), SecretJustMatched.ToString());
 
-                commands.Add(Add(White, 1), open, same);
-                commands.Add(Set(Temp(j), SecretJustMatched), open, same);
-                commands.Add(Set(Match, 1), matched);
-                commands.Add(Set(Temp(j), SecretConsumed), matched);
+                commands.Describe($"white += 1 if h{i} = t{j} and m = 0").Add(Add(White, 1), open, same);
+                commands.Describe($"Tag t{j} (-3) if h{i} = t{j} and m = 0").Add(Set(Temp(j), SecretJustMatched), open, same);
+                commands.Describe($"m = 1 if t{j} was just tagged").Add(Set(Match, 1), matched);
+                commands.Describe($"t{j} = -1 (used) after the tag").Add(Set(Temp(j), SecretConsumed), matched);
             }
         }
 
-        commands.Add(Operation(BlackWhite, "=", Black));
-        commands.Add(Operation(BlackWhite, "+=", White));
+        commands.Begin("bw = black + white");
+        commands.Describe("bw = black").Add(Operation(BlackWhite, "=", Black));
+        commands.Describe("bw += white").Add(Operation(BlackWhite, "+=", White));
         return commands;
     }
 }
