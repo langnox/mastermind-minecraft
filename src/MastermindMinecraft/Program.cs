@@ -1,25 +1,12 @@
-var world = Path.Combine("output", "Mastermind");
-Directory.CreateDirectory(world);
+var builder = new MastermindWorldBuilder(GameRules.Standard);
+var world = builder.Build();
+var outputDirectory = Path.Combine(Directory.GetCurrentDirectory(), "output");
 
-var level = new NbtCompound("")
+Directory.CreateDirectory(outputDirectory);
+
+foreach (var (control, commands) in builder.Procedures())
 {
-    new NbtInt("StorageVersion", 10),
-    new NbtInt("NetworkVersion", 800),
-    new NbtString("LevelName", "Mastermind"),
-    new NbtInt("Generator", 2)
-};
-
-using var nbt = new MemoryStream();
-new NbtFile(level, NbtFlavor.Bedrock).SaveToStream(nbt, NbtCompression.None);
-
-using (var file = File.Create(Path.Combine(world, "level.dat")))
-using (var writer = new BinaryWriter(file))
-{
-    writer.Write(10);
-    writer.Write((int)nbt.Length);
-    writer.Write(nbt.ToArray());
+    Console.WriteLine($"{control}: {commands.Count} commands");
 }
 
-File.Delete(world + ".mcworld");
-ZipFile.CreateFromDirectory(world, world + ".mcworld");
-Console.WriteLine(Path.GetFullPath(world + ".mcworld"));
+Console.WriteLine(McWorldWriter.Write(outputDirectory, "Mastermind", world, builder.Layout.Spawn));

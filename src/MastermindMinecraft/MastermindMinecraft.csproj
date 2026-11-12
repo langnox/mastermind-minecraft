@@ -12,4 +12,8 @@
     <PackageReference Include="fNbt" Version="2.1.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="MastermindMinecraft.Tests" />
+  </ItemGroup>
+
 </Project>

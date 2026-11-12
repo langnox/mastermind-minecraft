@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/MastermindMinecraft/MastermindMinecraft.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MastermindMinecraft.Tests/MastermindMinecraft.Tests.csproj" />
+  </Folder>
 </Solution>
