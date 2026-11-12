@@ -1,0 +1,52 @@
+name: Release the Minecraft world
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - tests/**
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - name: Test
+        if: hashFiles('tests/**/*.csproj') != ''
+        run: dotnet test MastermindMinecraft.slnx
+      - name: Build Mastermind.mcworld
+        run: dotnet run --project src/MastermindMinecraft
+      - name: Publish a release for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_SHA::7}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          body="$(git log -1 --format=%b | sed '/^Co-Authored-By: /d')"
+          {
+            [ -n "$body" ] && printf '%s\n\n' "$body"
+            echo "Mastermind.mcworld built from $GITHUB_SHA. Open it to import the world into Minecraft Bedrock Edition."
+          } > notes.md
+          gh release create "$tag" output/Mastermind.mcworld \
+            --target "$GITHUB_SHA" \
+            --title "$(git log -1 --format=%s)" \
+            --notes-file notes.md \
+            --latest

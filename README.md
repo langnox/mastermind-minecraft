@@ -4,11 +4,17 @@ A Mastermind game built inside Minecraft Bedrock Edition from redstone, buttons 
 
 The game itself is not built yet. For now the program makes the simplest possible world: a flat world with nothing in it.
 
+## Download
+
+Download the latest world: https://github.com/langnox/mastermind-minecraft/releases/latest/download/Mastermind.mcworld
+
+Every change to the code is published automatically as a new release. Older versions are on the releases page at https://github.com/langnox/mastermind-minecraft/releases.
+
 ## Importing the world into Minecraft
 
 You need Minecraft Bedrock Edition. This is the version for Windows, consoles, phones and tablets, not the Java Edition.
 
-Once you have built `Mastermind.mcworld` (see below), open the file. Minecraft starts and imports the world. The new world is called Mastermind and appears in your world list.
+Open the downloaded `Mastermind.mcworld` file. Minecraft starts and imports the world. The new world is called Mastermind and appears in your world list.
 
 ## Getting the code onto your machine
 
