@@ -15,6 +15,14 @@ internal sealed class BoardLayout(GameRules rules)
     internal const int MinX = 0;
     internal const int BottomY = -63;
     private const int ControlY = -62;
+    internal const int BannerZ = -28;
+    internal const int BannerScale = 2;
+    internal const int BannerCentreX = 7;
+    internal const int TickMinX = -16;
+    internal const int TickMaxX = 31;
+    internal const int TickMinZ = -32;
+    internal const int TickMaxZ = 15;
+    internal const int BannerBottomY = BottomY + 2;
 
     internal GameRules Rules => rules;
 

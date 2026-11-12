@@ -15,7 +15,7 @@ internal static class NewGameProcedure
         var lastSlot = rules.CodeLength - 1;
 
         commands.Add($"scoreboard objectives add {Objective} dummy");
-        commands.Add($"tickingarea add {BoardLayout.MinX} {BoardLayout.BottomY} 0 15 {BoardLayout.BottomY} 15 {TickingAreaName}");
+        commands.Add($"tickingarea add {BoardLayout.TickMinX} {BoardLayout.BottomY} {BoardLayout.TickMinZ} {BoardLayout.TickMaxX} {BoardLayout.BottomY} {BoardLayout.TickMaxZ} {TickingAreaName}");
         commands.Add(Set(State, Idle));
 
         for (var k = 0; k <= lastSlot; k++)
@@ -44,6 +44,7 @@ internal static class NewGameProcedure
             commands.Add($"setblock {layout.Reveal(k)} {RevealCover}");
         }
 
+        commands.Add(BannerProcedure.Clear());
         commands.Add("gamemode adventure @a");
         commands.Add("clear @a");
 

@@ -41,7 +41,9 @@ internal static class SubmitProcedure
 
         commands.Add(Set(State, Scoreboard.Won), won);
         commands.Add(Tell("You won in ", Value(Shown), " guesses!"), won);
+        commands.Add(BannerProcedure.Build(rules, BannerProcedure.Win), won);
         commands.Add(Set(State, Scoreboard.Lost), lost);
+        commands.Add(BannerProcedure.Build(rules, BannerProcedure.Lose), lost);
         commands.Add(Tell("Out of guesses. The code is revealed above."), lost);
         commands.Add(RevealSecret(rules, layout), Matches(Match, $"{Win}..{Lose}"));
 
