@@ -15,6 +15,10 @@ internal sealed class BoardLayout(GameRules rules)
     internal const int MinX = 0;
     internal const int BottomY = -63;
     private const int ControlY = -62;
+    internal const int EnclosureMinX = -1;
+    internal const int EnclosureMaxX = 16;
+    internal const int EnclosureMinZ = -1;
+    internal const int EnclosureMaxZ = 16;
     internal const int BannerZ = -28;
     internal const int BannerScale = 2;
     internal const int BannerCentreX = 7;
@@ -33,6 +37,8 @@ internal sealed class BoardLayout(GameRules rules)
     private int RevealY => RowY(rules.Guesses) + 1;
 
     internal int TopY => RevealY + 1;
+
+    internal int EnclosureTopY => TopY + 3;
 
     internal Position Spawn => new(LadderX, BottomY, 0);
 

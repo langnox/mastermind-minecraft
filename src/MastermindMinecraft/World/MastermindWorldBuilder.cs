@@ -13,6 +13,7 @@ internal sealed class MastermindWorldBuilder(GameRules rules)
         BuildWall(world);
         BuildBoard(world);
         BuildLadder(world);
+        BuildEnclosure(world);
 
         foreach (var (control, commands) in Procedures())
         {
@@ -57,6 +58,18 @@ internal sealed class MastermindWorldBuilder(GameRules rules)
         {
             world.Set(new Position(layout.LadderX, y, BoardLayout.SlotZ), Blocks.Ladder(Direction.North));
         }
+    }
+
+    private void BuildEnclosure(WorldBlocks world)
+    {
+        var barrier = Blocks.Simple("barrier");
+        var bottom = BoardLayout.BottomY;
+        var top = layout.EnclosureTopY;
+
+        world.Fill(new Position(BoardLayout.EnclosureMinX, bottom, BoardLayout.EnclosureMinZ), new Position(BoardLayout.EnclosureMaxX, top, BoardLayout.EnclosureMinZ), barrier);
+        world.Fill(new Position(BoardLayout.EnclosureMinX, bottom, BoardLayout.EnclosureMaxZ), new Position(BoardLayout.EnclosureMaxX, top, BoardLayout.EnclosureMaxZ), barrier);
+        world.Fill(new Position(BoardLayout.EnclosureMinX, bottom, BoardLayout.EnclosureMinZ), new Position(BoardLayout.EnclosureMinX, top, BoardLayout.EnclosureMaxZ), barrier);
+        world.Fill(new Position(BoardLayout.EnclosureMaxX, bottom, BoardLayout.EnclosureMinZ), new Position(BoardLayout.EnclosureMaxX, top, BoardLayout.EnclosureMaxZ), barrier);
     }
 
     private static void BuildControl(WorldBlocks world, Control control, CommandSequence commands)

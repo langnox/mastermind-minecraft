@@ -20,7 +20,7 @@ Delete any older Mastermind world first.
 
 The goal is to find a secret code of four colors. Each color is a wool block, and the game picks the code at random. There are six colors (red, orange, yellow, lime, blue and purple), and a color can appear more than once. You have 10 guesses.
 
-The board is a tall wall with one row for each guess. The bottom row is the first guess. You start next to a ladder at the foot of the wall, and the ladder reaches the higher rows.
+The board is a tall wall with one row for each guess. The bottom row is the first guess. You start next to a ladder at the foot of the wall, and the ladder reaches the higher rows. You cannot fall off the platform.
 
 The three buttons are at the foot of the wall. From left to right they are Clear row, Submit and New game. A sign above each button says what it does.
 

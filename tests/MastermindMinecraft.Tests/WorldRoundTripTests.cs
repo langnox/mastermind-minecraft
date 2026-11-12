@@ -52,7 +52,8 @@ public sealed class WorldRoundTripTests : IDisposable
         var chunkKey = ChunkEncoder.ChunkKey(0, 0, ChunkEncoder.Data3DTag);
 
         Assert.Contains(puts, put => put.Key.SequenceEqual(chunkKey));
-        Assert.All(puts, put => Assert.Equal(0, BitConverter.ToInt32(put.Key, 0)));
+        Assert.All(puts, put => Assert.InRange(BitConverter.ToInt32(put.Key, 0), -1, 1));
+        Assert.All(puts, put => Assert.InRange(BitConverter.ToInt32(put.Key, 4), -1, 1));
 
         var manifest = LevelDbLog.ReadRecords(File.ReadAllBytes(Path.Combine(directory, "Mastermind", "db", "MANIFEST-000001")));
         Assert.Single(manifest);
