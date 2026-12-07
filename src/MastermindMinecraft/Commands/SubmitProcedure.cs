@@ -42,6 +42,19 @@ internal static class SubmitProcedure
         var lost = Matches(Match, Lose.ToString());
         var advance = Matches(Match, Advance.ToString());
 
+        commands.Begin("Lock scored row: wool becomes concrete");
+        var half = length / 2;
+        for (var row = 0; row <= lastRow; row++)
+        {
+            foreach (var colour in rules.Colours)
+            {
+                var concrete = $"{colour.Name}_concrete";
+                var rowCondition = Matches(Row, row.ToString());
+                commands.Describe($"Row {row + 1} slots 1-{half}: {colour.Name} wool to concrete").Add($"fill {BoardLayout.Slot(row, 0)} {BoardLayout.Slot(row, half - 1)} {concrete} replace {colour.Wool}", complete, rowCondition);
+                commands.Describe($"Row {row + 1} slots {half + 1}-{length}: {colour.Name} wool to concrete").Add($"fill {BoardLayout.Slot(row, half)} {BoardLayout.Slot(row, length - 1)} {concrete} replace {colour.Wool}", complete, rowCondition);
+            }
+        }
+
         commands.Begin("Win: state = won, say so");
         commands.Describe("state = won").Add(Set(State, Scoreboard.Won), won);
         commands.Describe("Chat: won in shown guesses").Add(Tell("You won in ", Value(Shown), " guesses!"), won);

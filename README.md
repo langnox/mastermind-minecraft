@@ -30,7 +30,7 @@ The three buttons are at the foot of the wall. From left to right they are Clear
 4. If the code is not cracked, the gold moves up to the next row. Repeat from step 2.
 5. You win when all four blocks are black. You lose when the 10th guess is wrong. Either way, the code is shown at the top of the wall. The words "you win" or "you lose" also appear on the far side of the platform, behind you.
 
-If you place a wool block in the wrong slot, break it with the shears, or press Clear row to remove all the wool from the active row.
+If you place a wool block in the wrong slot, break it with the shears, or press Clear row to remove all the wool from the active row. Wool in rows you already submitted cannot be broken.
 
 The game also tells you in the chat what it does.
 
