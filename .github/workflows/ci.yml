@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - name: Restore
+        run: dotnet restore MastermindMinecraft.slnx
+      - name: Build
+        run: dotnet build MastermindMinecraft.slnx --no-restore
+      - name: Test
+        run: dotnet test MastermindMinecraft.slnx --no-build
