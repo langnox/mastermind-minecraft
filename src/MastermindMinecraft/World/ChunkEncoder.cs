@@ -2,8 +2,6 @@ namespace MastermindMinecraft.World;
 
 internal static class ChunkEncoder
 {
-    private const int BedrockY = -64;
-
     private const byte VersionTag = 0x2C;
     private const byte FinalisedStateTag = 0x36;
     internal const byte Data3DTag = 0x2B;
@@ -26,14 +24,6 @@ internal static class ChunkEncoder
             puts.Add((ChunkKey(chunkX, chunkZ, Data3DTag), Data3D()));
 
             var local = chunk.ToDictionary(block => (block.Key.X & 15, block.Key.Y, block.Key.Z & 15), block => block.Value);
-
-            for (var x = 0; x < 16; x++)
-            {
-                for (var z = 0; z < 16; z++)
-                {
-                    local.TryAdd((x, BedrockY, z), Blocks.Simple("bedrock"));
-                }
-            }
 
             foreach (var subChunk in local.GroupBy(block => (sbyte)(block.Key.Y >> 4)))
             {

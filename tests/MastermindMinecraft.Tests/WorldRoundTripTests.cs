@@ -150,6 +150,42 @@ public sealed class WorldRoundTripTests : IDisposable
         }
     }
 
+    [Fact]
+    public void Nothing_is_written_outside_the_ring_and_no_bedrock_exists()
+    {
+        var puts = ReadPuts();
+        var (minX, maxX, minZ, maxZ) = (BoardLayout.EnclosureMinX, BoardLayout.EnclosureMaxX, BoardLayout.EnclosureMinZ, BoardLayout.EnclosureMaxZ);
+
+        foreach (var (key, value) in puts.Where(put => put.Key.Length == 10 && put.Key[8] == ChunkEncoder.SubChunkTag))
+        {
+            var chunkX = BitConverter.ToInt32(key, 0);
+            var chunkZ = BitConverter.ToInt32(key, 4);
+
+            foreach (var (cell, block) in DecodeSubChunk(value))
+            {
+                Assert.NotEqual("minecraft:bedrock", block.Name);
+
+                if (block.Name == "minecraft:air")
+                {
+                    continue;
+                }
+
+                var x = chunkX * 16 + cell.X;
+                var z = chunkZ * 16 + cell.Z;
+
+                Assert.InRange(x, minX, maxX);
+                Assert.InRange(z, minZ, maxZ);
+            }
+        }
+
+        var corner = DecodeSubChunk(puts.Single(put => put.Key.SequenceEqual(ChunkEncoder.ChunkKey(minX >> 4, minZ >> 4, ChunkEncoder.SubChunkTag, -4))).Value);
+        var (localX, localZ) = (minX & 15, minZ & 15);
+
+        Assert.Equal("minecraft:polished_andesite", corner[(localX, 0, localZ)].Name);
+        Assert.Equal("minecraft:air", corner[(localX - 1, 0, localZ)].Name);
+        Assert.Equal("minecraft:air", corner[(localX, 0, localZ - 1)].Name);
+    }
+
     private List<(byte[] Key, byte[] Value)> ReadPuts()
     {
         var records = LevelDbLog.ReadRecords(File.ReadAllBytes(Path.Combine(directory, "Mastermind", "db", "000003.log")));

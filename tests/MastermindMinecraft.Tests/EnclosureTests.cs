@@ -75,4 +75,19 @@ public class EnclosureTests
         Assert.True(BoardLayout.BannerZ < BoardLayout.EnclosureMinZ);
         Assert.True(spawn.Z < BoardLayout.WallZ);
     }
+
+    [Fact]
+    public void Floor_exists_only_inside_the_ring_footprint()
+    {
+        var floor = World.Placed.Where(entry => entry.Key.Y == BoardLayout.FloorY).ToList();
+
+        Assert.All(floor, entry =>
+        {
+            Assert.Equal("minecraft:polished_andesite", entry.Value.Name);
+            Assert.InRange(entry.Key.X, BoardLayout.EnclosureMinX, BoardLayout.EnclosureMaxX);
+            Assert.InRange(entry.Key.Z, BoardLayout.EnclosureMinZ, BoardLayout.EnclosureMaxZ);
+        });
+        Assert.Equal((BoardLayout.EnclosureMaxX - BoardLayout.EnclosureMinX + 1) * (BoardLayout.EnclosureMaxZ - BoardLayout.EnclosureMinZ + 1), floor.Count);
+        Assert.DoesNotContain(World.Placed.Values, block => block.Name == "minecraft:bedrock");
+    }
 }
