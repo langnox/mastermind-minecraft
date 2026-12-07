@@ -25,6 +25,6 @@ public sealed class ScoreCalculatorTests
     [DynamicData(nameof(Cases))]
     public void Calculates_black_and_white(int[] secret, int[] guess, int black, int white)
     {
-        Assert.AreEqual(new Score(black, white), ScoreCalculator.Calculate(secret, guess));
+        ScoreCalculator.Calculate(secret, guess).Should().Be(new Score(black, white));
     }
 }

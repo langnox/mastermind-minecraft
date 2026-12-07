@@ -19,8 +19,8 @@ public sealed class ConcreteLockTests
                 var left = $"{gate} {BoardLayout.Slot(row, 0)} {BoardLayout.Slot(row, half - 1)} {colour.Name}_concrete replace {colour.Wool}";
                 var right = $"{gate} {BoardLayout.Slot(row, half)} {BoardLayout.Slot(row, Rules.CodeLength - 1)} {colour.Name}_concrete replace {colour.Wool}";
 
-                Assert.ContainsSingle(command => command == left, Submit);
-                Assert.ContainsSingle(command => command == right, Submit);
+                Submit.Should().ContainSingle(command => command == left);
+                Submit.Should().ContainSingle(command => command == right);
             }
         }
     }
@@ -31,13 +31,11 @@ public sealed class ConcreteLockTests
         var advance = Submit.FindIndex(command => command.StartsWith("execute if score m mm matches 3 run scoreboard players add row mm 1"));
         var locks = Submit.Select((command, index) => (command, index)).Where(x => x.command.Contains("_concrete replace ")).ToList();
 
-        Assert.AreEqual(Rules.Guesses * Rules.Colours.Count * 2, locks.Count);
-
-        foreach (var (command, index) in locks)
+        locks.Should().HaveCount(Rules.Guesses * Rules.Colours.Count * 2);
+        locks.Should().AllSatisfy(entry =>
         {
-            Assert.IsLessThan(advance, index);
-            Assert.DoesNotContain("black", command);
-            Assert.DoesNotContain("white", command);
-        }
+            entry.index.Should().BeLessThan(advance);
+            entry.command.Should().NotContain("black").And.NotContain("white");
+        });
     }
 }

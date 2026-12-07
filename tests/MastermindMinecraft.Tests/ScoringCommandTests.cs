@@ -37,10 +37,11 @@ public sealed class ScoringCommandTests
 
                 var expected = ScoreCalculator.Calculate(secret, guess);
 
-                if (scores[black] != expected.Black || scores[white] != expected.White || scores[blackWhite] != expected.Black + expected.White)
-                {
-                    Assert.Fail($"secret {string.Join(',', secret)} guess {string.Join(',', guess)}: got {scores[black]}/{scores[white]}, expected {expected}");
-                }
+                (scores[black], scores[white], scores[blackWhite]).Should().Be(
+                    (expected.Black, expected.White, expected.Black + expected.White),
+                    "secret {0} guess {1}",
+                    secret,
+                    guess);
             }
         }
     }
@@ -66,7 +67,7 @@ public sealed class ScoringCommandTests
         scores[filled] = 4;
         simulator.Run(scores);
 
-        Assert.AreEqual((2, 2), (scores[black], scores[white]));
+        (scores[black], scores[white]).Should().Be((2, 2));
     }
 
     private static void Decode(int value, int[] code)

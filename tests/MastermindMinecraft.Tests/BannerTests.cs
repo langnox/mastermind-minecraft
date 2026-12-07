@@ -29,13 +29,10 @@ public sealed partial class BannerTests
     {
         var fills = Fills(outcome);
 
-        Assert.IsNotEmpty(fills);
-        foreach (var fill in fills)
-        {
-            Assert.EndsWith("_concrete", fill.Block);
-        }
-        Assert.IsTrue(fills.Select(fill => fill.Block).Distinct().Count() >= 4);
-        Assert.IsFalse(Fills(1).ToHashSet().SetEquals(Fills(2)));
+        fills.Should().NotBeEmpty();
+        fills.Should().OnlyContain(fill => fill.Block.EndsWith("_concrete"));
+        fills.Select(fill => fill.Block).Distinct().Should().HaveCountGreaterThanOrEqualTo(4);
+        Fills(1).Should().NotBeEquivalentTo(Fills(2));
     }
 
     [TestMethod]
@@ -57,16 +54,16 @@ public sealed partial class BannerTests
             {
                 var expected = glyph[row][column] == 'X';
                 var actual = filled.Contains((left + column * scale, bottom + (PixelFont.Height - 1 - row) * scale));
-                Assert.AreEqual(expected, actual);
+                actual.Should().Be(expected);
             }
         }
 
-        foreach (var (x, y) in filled)
+        filled.Should().AllSatisfy(cell =>
         {
-            Assert.IsInRange(BoardLayout.TickMinX, BoardLayout.TickMaxX, x);
-            Assert.IsGreaterThanOrEqualTo(BoardLayout.BannerBottomY, y);
-        }
-        Assert.IsInRange(BoardLayout.TickMinZ, BoardLayout.TickMaxZ, BoardLayout.BannerZ);
+            cell.x.Should().BeInRange(BoardLayout.TickMinX, BoardLayout.TickMaxX);
+            cell.y.Should().BeGreaterThanOrEqualTo(BoardLayout.BannerBottomY);
+        });
+        BoardLayout.BannerZ.Should().BeInRange(BoardLayout.TickMinZ, BoardLayout.TickMaxZ);
     }
 
     [TestMethod]
@@ -76,10 +73,10 @@ public sealed partial class BannerTests
         var numbers = Numbers().Matches(clear).Select(match => int.Parse(match.Value)).ToArray();
         var allFills = Fills(1).Concat(Fills(2)).ToList();
 
-        Assert.IsTrue(numbers[0] <= allFills.Min(fill => fill.MinX));
-        Assert.IsTrue(numbers[3] >= allFills.Max(fill => fill.MaxX));
-        Assert.IsTrue(numbers[1] <= allFills.Min(fill => fill.MinY));
-        Assert.IsTrue(numbers[4] >= allFills.Max(fill => fill.MaxY));
-        Assert.Contains(command => command.StartsWith("tickingarea add -16 "), Procedure(Control.NewGame));
+        numbers[0].Should().BeLessThanOrEqualTo(allFills.Min(fill => fill.MinX));
+        numbers[3].Should().BeGreaterThanOrEqualTo(allFills.Max(fill => fill.MaxX));
+        numbers[1].Should().BeLessThanOrEqualTo(allFills.Min(fill => fill.MinY));
+        numbers[4].Should().BeGreaterThanOrEqualTo(allFills.Max(fill => fill.MaxY));
+        Procedure(Control.NewGame).Should().Contain(command => command.StartsWith("tickingarea add -16 "));
     }
 }

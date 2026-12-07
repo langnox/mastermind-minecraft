@@ -15,25 +15,25 @@ public sealed class EnclosureTests
     {
         var ladderTop = BoardLayout.RowY(GameRules.Standard.Guesses - 1);
 
-        Assert.IsTrue(Layout.EnclosureTopY >= ladderTop + 2);
-        Assert.IsTrue(Layout.EnclosureTopY >= Layout.TopY + 2);
+        Layout.EnclosureTopY.Should().BeGreaterThanOrEqualTo(ladderTop + 2);
+        Layout.EnclosureTopY.Should().BeGreaterThanOrEqualTo(Layout.TopY + 2);
 
         for (var y = BoardLayout.BottomY; y <= Layout.EnclosureTopY; y++)
         {
             for (var x = BoardLayout.EnclosureMinX; x <= BoardLayout.EnclosureMaxX; x++)
             {
-                Assert.IsTrue(IsBarrier(x, y, BoardLayout.EnclosureMinZ));
-                Assert.IsTrue(IsBarrier(x, y, BoardLayout.EnclosureMaxZ));
+                IsBarrier(x, y, BoardLayout.EnclosureMinZ).Should().BeTrue();
+                IsBarrier(x, y, BoardLayout.EnclosureMaxZ).Should().BeTrue();
             }
 
             for (var z = BoardLayout.EnclosureMinZ; z <= BoardLayout.EnclosureMaxZ; z++)
             {
-                Assert.IsTrue(IsBarrier(BoardLayout.EnclosureMinX, y, z));
-                Assert.IsTrue(IsBarrier(BoardLayout.EnclosureMaxX, y, z));
+                IsBarrier(BoardLayout.EnclosureMinX, y, z).Should().BeTrue();
+                IsBarrier(BoardLayout.EnclosureMaxX, y, z).Should().BeTrue();
             }
         }
 
-        Assert.IsFalse(IsBarrier(BoardLayout.EnclosureMinX, Layout.EnclosureTopY + 1, 0));
+        IsBarrier(BoardLayout.EnclosureMinX, Layout.EnclosureTopY + 1, 0).Should().BeFalse();
     }
 
     [TestMethod]
@@ -43,22 +43,20 @@ public sealed class EnclosureTests
             .Select(entry => entry.Key)
             .Where(p => p.X > BoardLayout.EnclosureMinX && p.X < BoardLayout.EnclosureMaxX && p.Z > BoardLayout.EnclosureMinZ && p.Z < BoardLayout.EnclosureMaxZ);
 
-        Assert.IsEmpty(inside);
+        inside.Should().BeEmpty();
 
         var spawn = Layout.Spawn;
-        Assert.IsInRange(BoardLayout.EnclosureMinX + 1, BoardLayout.EnclosureMaxX - 1, spawn.X);
-        Assert.IsInRange(BoardLayout.EnclosureMinZ + 1, BoardLayout.EnclosureMaxZ - 1, spawn.Z);
+        spawn.X.Should().BeInRange(BoardLayout.EnclosureMinX + 1, BoardLayout.EnclosureMaxX - 1);
+        spawn.Z.Should().BeInRange(BoardLayout.EnclosureMinZ + 1, BoardLayout.EnclosureMaxZ - 1);
 
-        foreach (var control in Enum.GetValues<Control>())
-        {
-            Assert.IsInRange(BoardLayout.EnclosureMinZ + 1, BoardLayout.EnclosureMaxZ - 1, BoardLayout.Button(control).Z);
-        }
+        Enum.GetValues<Control>().Should().AllSatisfy(control =>
+            BoardLayout.Button(control).Z.Should().BeInRange(BoardLayout.EnclosureMinZ + 1, BoardLayout.EnclosureMaxZ - 1));
 
-        foreach (var (x, _, z) in World.CommandBlocks.Keys)
+        World.CommandBlocks.Keys.Should().AllSatisfy(position =>
         {
-            Assert.IsInRange(BoardLayout.EnclosureMinZ + 1, BoardLayout.EnclosureMaxZ - 1, z);
-            Assert.IsInRange(BoardLayout.EnclosureMinX + 1, BoardLayout.EnclosureMaxX - 1, x);
-        }
+            position.Z.Should().BeInRange(BoardLayout.EnclosureMinZ + 1, BoardLayout.EnclosureMaxZ - 1);
+            position.X.Should().BeInRange(BoardLayout.EnclosureMinX + 1, BoardLayout.EnclosureMaxX - 1);
+        });
     }
 
     [TestMethod]
@@ -68,16 +66,16 @@ public sealed class EnclosureTests
         {
             for (var z = BoardLayout.EnclosureMinZ; z <= BoardLayout.EnclosureMaxZ; z++)
             {
-                Assert.AreEqual("minecraft:polished_andesite", World.Placed[new Position(x, BoardLayout.FloorY, z)].Name);
+                World.Placed[new Position(x, BoardLayout.FloorY, z)].Name.Should().Be("minecraft:polished_andesite");
             }
         }
 
         var spawn = Layout.Spawn;
-        Assert.IsTrue(spawn.Z - BoardLayout.EnclosureMinZ >= 20);
-        Assert.IsGreaterThanOrEqualTo(8, BoardLayout.MinX - BoardLayout.EnclosureMinX);
-        Assert.IsTrue(BoardLayout.EnclosureMaxX - Layout.MaxX >= 8);
-        Assert.IsLessThan(BoardLayout.EnclosureMinZ, BoardLayout.BannerZ);
-        Assert.IsTrue(spawn.Z < BoardLayout.WallZ);
+        (spawn.Z - BoardLayout.EnclosureMinZ).Should().BeGreaterThanOrEqualTo(20);
+        (BoardLayout.MinX - BoardLayout.EnclosureMinX).Should().BeGreaterThanOrEqualTo(8);
+        (BoardLayout.EnclosureMaxX - Layout.MaxX).Should().BeGreaterThanOrEqualTo(8);
+        BoardLayout.BannerZ.Should().BeLessThan(BoardLayout.EnclosureMinZ);
+        spawn.Z.Should().BeLessThan(BoardLayout.WallZ);
     }
 
     [TestMethod]
@@ -85,14 +83,14 @@ public sealed class EnclosureTests
     {
         var floor = World.Placed.Where(entry => entry.Key.Y == BoardLayout.FloorY).ToList();
 
-        foreach (var (position, block) in floor)
+        floor.Should().AllSatisfy(entry =>
         {
-            Assert.AreEqual("minecraft:polished_andesite", block.Name);
-            Assert.IsInRange(BoardLayout.EnclosureMinX, BoardLayout.EnclosureMaxX, position.X);
-            Assert.IsInRange(BoardLayout.EnclosureMinZ, BoardLayout.EnclosureMaxZ, position.Z);
-        }
+            entry.Value.Name.Should().Be("minecraft:polished_andesite");
+            entry.Key.X.Should().BeInRange(BoardLayout.EnclosureMinX, BoardLayout.EnclosureMaxX);
+            entry.Key.Z.Should().BeInRange(BoardLayout.EnclosureMinZ, BoardLayout.EnclosureMaxZ);
+        });
 
-        Assert.AreEqual((BoardLayout.EnclosureMaxX - BoardLayout.EnclosureMinX + 1) * (BoardLayout.EnclosureMaxZ - BoardLayout.EnclosureMinZ + 1), floor.Count);
-        Assert.DoesNotContain(block => block.Name == "minecraft:bedrock", World.Placed.Values);
+        floor.Should().HaveCount((BoardLayout.EnclosureMaxX - BoardLayout.EnclosureMinX + 1) * (BoardLayout.EnclosureMaxZ - BoardLayout.EnclosureMinZ + 1));
+        World.Placed.Values.Should().NotContain(block => block.Name == "minecraft:bedrock");
     }
 }
