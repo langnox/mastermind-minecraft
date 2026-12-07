@@ -1,9 +1,6 @@
 <Project Sdk="MSTest.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <NoWarn>$(NoWarn);CS8600;CS8602;CS8620</NoWarn>
   </PropertyGroup>
 
