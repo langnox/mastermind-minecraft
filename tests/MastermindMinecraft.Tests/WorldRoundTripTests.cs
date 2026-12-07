@@ -1,5 +1,6 @@
 namespace MastermindMinecraft.Tests;
 
+[TestClass]
 public sealed class WorldRoundTripTests : IDisposable
 {
     private readonly string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -15,51 +16,55 @@ public sealed class WorldRoundTripTests : IDisposable
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
-    [Fact]
+    [TestMethod]
     public void Zip_contains_expected_entries()
     {
         using var zip = ZipFile.OpenRead(archive);
 
-        Assert.Equal(
-            ["db/000003.log", "db/CURRENT", "db/MANIFEST-000001", "level.dat", "levelname.txt"],
-            [.. zip.Entries.Select(entry => entry.FullName).Order()]);
+        string[] expected = ["db/000003.log", "db/CURRENT", "db/MANIFEST-000001", "level.dat", "levelname.txt"];
+
+        CollectionAssert.AreEqual(expected, zip.Entries.Select(entry => entry.FullName).Order().ToArray());
     }
 
-    [Fact]
+    [TestMethod]
     public void Level_dat_header_and_settings_are_valid()
     {
         var bytes = File.ReadAllBytes(Path.Combine(directory, "Mastermind", "level.dat"));
 
-        Assert.Equal(10, BitConverter.ToInt32(bytes, 0));
-        Assert.Equal(bytes.Length - 8, BitConverter.ToInt32(bytes, 4));
+        Assert.AreEqual(10, BitConverter.ToInt32(bytes, 0));
+        Assert.AreEqual(bytes.Length - 8, BitConverter.ToInt32(bytes, 4));
 
         var file = new NbtFile(NbtFlavor.Bedrock);
         file.LoadFromBuffer(bytes, 8, bytes.Length - 8, NbtCompression.None);
         var root = file.RootTag!;
 
-        Assert.Equal(2, root["GameType"].IntValue);
-        Assert.Equal(1, root["commandsEnabled"].ByteValue);
-        Assert.Equal(1, root["commandblocksenabled"].ByteValue);
-        Assert.Equal(0, root["commandblockoutput"].ByteValue);
-        Assert.Equal(6000, root["Time"].LongValue);
-        Assert.Equal(builder.Layout.Spawn.X, root["SpawnX"].IntValue);
+        Assert.AreEqual(2, root["GameType"].IntValue);
+        Assert.AreEqual(1, root["commandsEnabled"].ByteValue);
+        Assert.AreEqual(1, root["commandblocksenabled"].ByteValue);
+        Assert.AreEqual(0, root["commandblockoutput"].ByteValue);
+        Assert.AreEqual(6000, root["Time"].LongValue);
+        Assert.AreEqual(builder.Layout.Spawn.X, root["SpawnX"].IntValue);
     }
 
-    [Fact]
+    [TestMethod]
     public void Log_records_have_valid_checksums_and_contain_chunk_keys()
     {
         var puts = ReadPuts();
         var chunkKey = ChunkEncoder.ChunkKey(0, 0, ChunkEncoder.Data3DTag);
 
-        Assert.Contains(puts, put => put.Key.SequenceEqual(chunkKey));
-        Assert.All(puts, put => Assert.InRange(BitConverter.ToInt32(put.Key, 0), -1, 1));
-        Assert.All(puts, put => Assert.InRange(BitConverter.ToInt32(put.Key, 4), -2, 1));
+        Assert.Contains(put => put.Key.SequenceEqual(chunkKey), puts);
+
+        foreach (var (key, _) in puts)
+        {
+            Assert.IsInRange(-1, 1, BitConverter.ToInt32(key, 0));
+            Assert.IsInRange(-2, 1, BitConverter.ToInt32(key, 4));
+        }
 
         var manifest = LevelDbLog.ReadRecords(File.ReadAllBytes(Path.Combine(directory, "Mastermind", "db", "MANIFEST-000001")));
-        Assert.Single(manifest);
+        Assert.ContainsSingle(manifest);
     }
 
-    [Fact]
+    [TestMethod]
     public void Sub_chunk_decodes_to_placed_blocks()
     {
         var layout = builder.Layout;
@@ -70,24 +75,24 @@ public sealed class WorldRoundTripTests : IDisposable
         var decoded = DecodeSubChunk(puts.Single(put => put.Key.SequenceEqual(key)).Value);
 
         var (commandBlockName, commandBlockStates) = decoded[(submit.X, submit.Y & 15, submit.Z)];
-        Assert.Equal("minecraft:command_block", commandBlockName);
-        Assert.Equal(3, commandBlockStates["facing_direction"].IntValue);
-        Assert.Equal(0, commandBlockStates["conditional_bit"].ByteValue);
+        Assert.AreEqual("minecraft:command_block", commandBlockName);
+        Assert.AreEqual(3, commandBlockStates["facing_direction"].IntValue);
+        Assert.AreEqual(0, commandBlockStates["conditional_bit"].ByteValue);
 
         var (stoneButtonName, stoneButtonStates) = decoded[(button.X, button.Y & 15, button.Z)];
-        Assert.Equal("minecraft:stone_button", stoneButtonName);
-        Assert.Equal(2, stoneButtonStates["facing_direction"].IntValue);
+        Assert.AreEqual("minecraft:stone_button", stoneButtonName);
+        Assert.AreEqual(2, stoneButtonStates["facing_direction"].IntValue);
 
         var signPosition = BoardLayout.Sign(Control.Submit);
         var (signName, signStates) = decoded[(signPosition.X, signPosition.Y & 15, signPosition.Z)];
-        Assert.Equal("minecraft:wall_sign", signName);
-        Assert.Equal(2, signStates["facing_direction"].IntValue);
+        Assert.AreEqual("minecraft:wall_sign", signName);
+        Assert.AreEqual(2, signStates["facing_direction"].IntValue);
 
-        Assert.Equal("minecraft:polished_andesite", decoded[(0, 0, 0)].Name);
-        Assert.Equal("minecraft:air", decoded[(15, 15, 15)].Name);
+        Assert.AreEqual("minecraft:polished_andesite", decoded[(0, 0, 0)].Name);
+        Assert.AreEqual("minecraft:air", decoded[(15, 15, 15)].Name);
     }
 
-    [Fact]
+    [TestMethod]
     public void Block_entities_hold_every_command_block()
     {
         var puts = ReadPuts();
@@ -102,16 +107,19 @@ public sealed class WorldRoundTripTests : IDisposable
             entities.Add(file.RootTag!);
         }
 
-        Assert.Equal(world.CommandBlocks.Count + world.Signs.Count, entities.Count);
+        Assert.AreEqual(world.CommandBlocks.Count + world.Signs.Count, entities.Count);
 
         var signs = entities.Where(entity => entity["id"].StringValue == "Sign").ToList();
         entities = [.. entities.Where(entity => entity["id"].StringValue == "CommandBlock")];
 
-        Assert.Equal(world.CommandBlocks.Count, entities.Count);
-        Assert.Equal(3, entities.Count(entity => entity["LPCommandMode"].IntValue == 0));
-        Assert.All(entities, entity => Assert.Equal(entity["LPCommandMode"].IntValue == 1 ? 1 : 0, entity["auto"].ByteValue));
+        Assert.AreEqual(world.CommandBlocks.Count, entities.Count);
+        Assert.AreEqual(3, entities.Count(entity => entity["LPCommandMode"].IntValue == 0));
+        foreach (var entity in entities)
+        {
+            Assert.AreEqual(entity["LPCommandMode"].IntValue == 1 ? 1 : 0, entity["auto"].ByteValue);
+        }
 
-        Assert.Equal(world.Signs.Count, signs.Count);
+        Assert.AreEqual(world.Signs.Count, signs.Count);
 
         foreach (var control in Enum.GetValues<Control>())
         {
@@ -119,19 +127,19 @@ public sealed class WorldRoundTripTests : IDisposable
             var sign = signs.Single(entity => entity["x"].IntValue == position.X && entity["y"].IntValue == position.Y && entity["z"].IntValue == position.Z);
             var front = (NbtCompound)sign["FrontText"];
 
-            Assert.Equal(BoardLayout.Label(control), front["Text"].StringValue);
-            Assert.Equal(-16777216, front["SignTextColor"].IntValue);
-            Assert.Equal("", ((NbtCompound)sign["BackText"])["Text"].StringValue);
-            Assert.Equal(1, sign["IsWaxed"].ByteValue);
-            Assert.Equal(BoardLayout.Button(control).Offset(y: 1), position);
+            Assert.AreEqual(BoardLayout.Label(control), front["Text"].StringValue);
+            Assert.AreEqual(-16777216, front["SignTextColor"].IntValue);
+            Assert.AreEqual("", ((NbtCompound)sign["BackText"])["Text"].StringValue);
+            Assert.AreEqual(1, sign["IsWaxed"].ByteValue);
+            Assert.AreEqual(BoardLayout.Button(control).Offset(y: 1), position);
         }
 
         var submit = BoardLayout.ControlBlock(Control.Submit);
         var first = entities.Single(entity => entity["x"].IntValue == submit.X && entity["y"].IntValue == submit.Y && entity["z"].IntValue == submit.Z);
-        Assert.Equal(builder.Procedures().Single(p => p.Control == Control.Submit).Commands[0], first["Command"].StringValue);
+        Assert.AreEqual(builder.Procedures().Single(p => p.Control == Control.Submit).Commands[0], first["Command"].StringValue);
     }
 
-    [Fact]
+    [TestMethod]
     public void Chains_follow_facing_directions()
     {
         foreach (var (control, commands) in builder.Procedures())
@@ -141,8 +149,8 @@ public sealed class WorldRoundTripTests : IDisposable
             for (var i = 0; i < commands.Count; i++)
             {
                 var entity = world.CommandBlocks[position];
-                Assert.Equal(commands[i], entity.Command);
-                Assert.Equal(i == 0 ? CommandMode.Impulse : CommandMode.Chain, entity.Mode);
+                Assert.AreEqual(commands[i], entity.Command);
+                Assert.AreEqual(i == 0 ? CommandMode.Impulse : CommandMode.Chain, entity.Mode);
 
                 var facing = world.Placed[position].Identity.Split("facing_direction=")[1][0] - '0';
                 position = position.Step((Direction)facing);
@@ -150,7 +158,7 @@ public sealed class WorldRoundTripTests : IDisposable
         }
     }
 
-    [Fact]
+    [TestMethod]
     public void Nothing_is_written_outside_the_ring_and_no_bedrock_exists()
     {
         var puts = ReadPuts();
@@ -163,7 +171,7 @@ public sealed class WorldRoundTripTests : IDisposable
 
             foreach (var (cell, block) in DecodeSubChunk(value))
             {
-                Assert.NotEqual("minecraft:bedrock", block.Name);
+                Assert.AreNotEqual("minecraft:bedrock", block.Name);
 
                 if (block.Name == "minecraft:air")
                 {
@@ -173,23 +181,23 @@ public sealed class WorldRoundTripTests : IDisposable
                 var x = chunkX * 16 + cell.X;
                 var z = chunkZ * 16 + cell.Z;
 
-                Assert.InRange(x, minX, maxX);
-                Assert.InRange(z, minZ, maxZ);
+                Assert.IsInRange(minX, maxX, x);
+                Assert.IsInRange(minZ, maxZ, z);
             }
         }
 
         var corner = DecodeSubChunk(puts.Single(put => put.Key.SequenceEqual(ChunkEncoder.ChunkKey(minX >> 4, minZ >> 4, ChunkEncoder.SubChunkTag, -4))).Value);
         var (localX, localZ) = (minX & 15, minZ & 15);
 
-        Assert.Equal("minecraft:polished_andesite", corner[(localX, 0, localZ)].Name);
-        Assert.Equal("minecraft:air", corner[(localX - 1, 0, localZ)].Name);
-        Assert.Equal("minecraft:air", corner[(localX, 0, localZ - 1)].Name);
+        Assert.AreEqual("minecraft:polished_andesite", corner[(localX, 0, localZ)].Name);
+        Assert.AreEqual("minecraft:air", corner[(localX - 1, 0, localZ)].Name);
+        Assert.AreEqual("minecraft:air", corner[(localX, 0, localZ - 1)].Name);
     }
 
     private List<(byte[] Key, byte[] Value)> ReadPuts()
     {
         var records = LevelDbLog.ReadRecords(File.ReadAllBytes(Path.Combine(directory, "Mastermind", "db", "000003.log")));
-        return LevelDbLog.ReadBatch(Assert.Single(records));
+        return LevelDbLog.ReadBatch(Assert.ContainsSingle(records));
     }
 
     private static Dictionary<(int X, int Y, int Z), (string Name, NbtCompound States)> DecodeSubChunk(byte[] data)
@@ -197,8 +205,8 @@ public sealed class WorldRoundTripTests : IDisposable
         using var stream = new MemoryStream(data);
         using var reader = new BinaryReader(stream);
 
-        Assert.Equal(9, reader.ReadByte());
-        Assert.Equal(1, reader.ReadByte());
+        Assert.AreEqual(9, reader.ReadByte());
+        Assert.AreEqual(1, reader.ReadByte());
         reader.ReadSByte();
         var bits = reader.ReadByte() >> 1;
         var perWord = 32 / bits;
@@ -210,11 +218,11 @@ public sealed class WorldRoundTripTests : IDisposable
         {
             var file = new NbtFile(NbtFlavor.Bedrock);
             file.LoadFromStream(stream, NbtCompression.None);
-            Assert.Equal(18168865, file.RootTag!["version"].IntValue);
+            Assert.AreEqual(18168865, file.RootTag!["version"].IntValue);
             palette.Add((file.RootTag!["name"].StringValue, (NbtCompound)file.RootTag!["states"]));
         }
 
-        Assert.Equal(data.Length, stream.Position);
+        Assert.AreEqual(data.Length, stream.Position);
 
         var result = new Dictionary<(int, int, int), (string, NbtCompound)>();
         var mask = (1u << bits) - 1;

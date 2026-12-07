@@ -1,6 +1,7 @@
 namespace MastermindMinecraft.Tests;
 
-public partial class BannerTests
+[TestClass]
+public sealed partial class BannerTests
 {
     private static readonly MastermindWorldBuilder Builder = new(GameRules.Standard);
 
@@ -21,20 +22,23 @@ public partial class BannerTests
                 int.Parse(match.Groups[5].Value), int.Parse(match.Groups[6].Value),
                 int.Parse(match.Groups[4].Value), match.Groups[8].Value))];
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(2)]
     public void Outcome_banner_is_generated_and_gated(int outcome)
     {
         var fills = Fills(outcome);
 
-        Assert.NotEmpty(fills);
-        Assert.All(fills, fill => Assert.EndsWith("_concrete", fill.Block));
-        Assert.True(fills.Select(fill => fill.Block).Distinct().Count() >= 4);
-        Assert.NotEqual(Fills(1).ToHashSet(), [.. Fills(2)]);
+        Assert.IsNotEmpty(fills);
+        foreach (var fill in fills)
+        {
+            Assert.EndsWith("_concrete", fill.Block);
+        }
+        Assert.IsTrue(fills.Select(fill => fill.Block).Distinct().Count() >= 4);
+        Assert.IsFalse(Fills(1).ToHashSet().SetEquals(Fills(2)));
     }
 
-    [Fact]
+    [TestMethod]
     public void Banner_reads_left_to_right_and_stays_in_ticking_area()
     {
         var scale = BoardLayout.BannerScale;
@@ -53,29 +57,29 @@ public partial class BannerTests
             {
                 var expected = glyph[row][column] == 'X';
                 var actual = filled.Contains((left + column * scale, bottom + (PixelFont.Height - 1 - row) * scale));
-                Assert.Equal(expected, actual);
+                Assert.AreEqual(expected, actual);
             }
         }
 
-        Assert.All(filled, block =>
+        foreach (var (x, y) in filled)
         {
-            Assert.InRange(block.x, BoardLayout.TickMinX, BoardLayout.TickMaxX);
-            Assert.True(block.y >= BoardLayout.BannerBottomY);
-        });
-        Assert.InRange(BoardLayout.BannerZ, BoardLayout.TickMinZ, BoardLayout.TickMaxZ);
+            Assert.IsInRange(BoardLayout.TickMinX, BoardLayout.TickMaxX, x);
+            Assert.IsGreaterThanOrEqualTo(BoardLayout.BannerBottomY, y);
+        }
+        Assert.IsInRange(BoardLayout.TickMinZ, BoardLayout.TickMaxZ, BoardLayout.BannerZ);
     }
 
-    [Fact]
+    [TestMethod]
     public void New_game_clears_the_banner_area()
     {
         var clear = Procedure(Control.NewGame).Single(command => command.StartsWith($"fill ") && command.EndsWith($" {BoardLayout.BannerZ} air"));
         var numbers = Numbers().Matches(clear).Select(match => int.Parse(match.Value)).ToArray();
         var allFills = Fills(1).Concat(Fills(2)).ToList();
 
-        Assert.True(numbers[0] <= allFills.Min(fill => fill.MinX));
-        Assert.True(numbers[3] >= allFills.Max(fill => fill.MaxX));
-        Assert.True(numbers[1] <= allFills.Min(fill => fill.MinY));
-        Assert.True(numbers[4] >= allFills.Max(fill => fill.MaxY));
-        Assert.Contains(Procedure(Control.NewGame), command => command.StartsWith("tickingarea add -16 "));
+        Assert.IsTrue(numbers[0] <= allFills.Min(fill => fill.MinX));
+        Assert.IsTrue(numbers[3] >= allFills.Max(fill => fill.MaxX));
+        Assert.IsTrue(numbers[1] <= allFills.Min(fill => fill.MinY));
+        Assert.IsTrue(numbers[4] >= allFills.Max(fill => fill.MaxY));
+        Assert.Contains(command => command.StartsWith("tickingarea add -16 "), Procedure(Control.NewGame));
     }
 }

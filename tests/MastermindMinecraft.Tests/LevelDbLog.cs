@@ -43,7 +43,7 @@ internal static class LevelDbLog
             var crc = Castagnoli([type, .. payload]);
             var unmasked = stored - 0xa282ead8u;
             unmasked = (unmasked >> 17) | (unmasked << 15);
-            Assert.Equal(crc, unmasked);
+            Assert.AreEqual(crc, unmasked);
 
             pending.AddRange(payload);
 
@@ -68,13 +68,13 @@ internal static class LevelDbLog
 
         for (var i = 0; i < count; i++)
         {
-            Assert.Equal(1, reader.ReadByte());
+            Assert.AreEqual(1, reader.ReadByte());
             var key = reader.ReadBytes(reader.Read7BitEncodedInt());
             var value = reader.ReadBytes(reader.Read7BitEncodedInt());
             puts.Add((key, value));
         }
 
-        Assert.Equal(record.Length, reader.BaseStream.Position);
+        Assert.AreEqual(record.Length, reader.BaseStream.Position);
         return puts;
     }
 }

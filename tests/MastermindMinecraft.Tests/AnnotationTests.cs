@@ -1,11 +1,12 @@
 namespace MastermindMinecraft.Tests;
 
-public class AnnotationTests
+[TestClass]
+public sealed class AnnotationTests
 {
     private static readonly MastermindWorldBuilder Builder = new(GameRules.Standard);
     private static readonly WorldBlocks World = Builder.Build();
 
-    [Fact]
+    [TestMethod]
     public void Command_block_names_describe_the_command_not_the_section()
     {
         foreach (var (control, commands) in Builder.Procedures())
@@ -16,10 +17,10 @@ public class AnnotationTests
             {
                 var entity = World.CommandBlocks[position];
 
-                Assert.False(string.IsNullOrWhiteSpace(commands.SectionOf(i)));
-                Assert.Equal(commands.DescriptionOf(i), entity.CustomName);
-                Assert.NotEqual(commands.SectionOf(i), entity.CustomName);
-                Assert.True(entity.CustomName.Length <= 50, entity.CustomName);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(commands.SectionOf(i)));
+                Assert.AreEqual(commands.DescriptionOf(i), entity.CustomName);
+                Assert.AreNotEqual(commands.SectionOf(i), entity.CustomName);
+                Assert.IsTrue(entity.CustomName.Length <= 50, entity.CustomName);
 
                 var facing = World.Placed[position].Identity.Split("facing_direction=")[1][0] - '0';
                 position = position.Step((Direction)facing);
@@ -27,16 +28,16 @@ public class AnnotationTests
         }
     }
 
-    [Fact]
+    [TestMethod]
     public void Sections_are_contiguous_runs_with_unique_names()
     {
         foreach (var (_, commands) in Builder.Procedures())
         {
             var sections = commands.Sections().ToList();
 
-            Assert.Equal(sections.Count, sections.Select(section => section.Name).Distinct().Count());
-            Assert.Equal(0, sections[0].Start);
-            Assert.True(sections.Zip(sections.Skip(1)).All(pair => pair.First.Start < pair.Second.Start));
+            Assert.AreEqual(sections.Count, sections.Select(section => section.Name).Distinct().Count());
+            Assert.AreEqual(0, sections[0].Start);
+            Assert.IsTrue(sections.Zip(sections.Skip(1)).All(pair => pair.First.Start < pair.Second.Start));
         }
 
         var submit = Builder.Procedures().Single(p => p.Control == Control.Submit).Commands.Sections().Select(s => s.Name).ToList();
@@ -52,49 +53,58 @@ public class AnnotationTests
         Assert.Contains("Add 1 to row and announce it", submit);
     }
 
-    [Fact]
+    [TestMethod]
     public void Each_chain_has_a_start_sign_and_section_signs_sit_beside_their_block()
     {
         foreach (var (control, commands) in Builder.Procedures())
         {
             var start = BoardLayout.ControlBlock(control).Offset(x: 1, z: 1);
             var first = commands.Sections().First().Name;
-            Assert.Equal(BoardLayout.Heading(control), World.Signs[start].Text.Replace((char)10, ' '));
-            Assert.Equal(first, World.Signs[start.Offset(y: 1)].Text.Replace((char)10, ' '));
+            Assert.AreEqual(BoardLayout.Heading(control), World.Signs[start].Text.Replace((char)10, ' '));
+            Assert.AreEqual(first, World.Signs[start.Offset(y: 1)].Text.Replace((char)10, ' '));
 
             var path = SnakePath.Lay(BoardLayout.ControlBlock(control), commands.Count, BoardLayout.WallZ + 1, BoardLayout.ChainMaxZ);
             var placed = commands.Sections().Where(section => section.Start > 0 && World.Signs.ContainsKey(path[section.Start].Position.Offset(x: 1))).ToList();
 
-            Assert.NotEmpty(placed);
-            Assert.All(placed, section => Assert.Equal(Blocks.WallSign(Direction.East), World.Placed[path[section.Start].Position.Offset(x: 1)]));
+            Assert.IsNotEmpty(placed);
+            foreach (var (_, sectionStart) in placed)
+            {
+                Assert.AreEqual(Blocks.WallSign(Direction.East), World.Placed[path[sectionStart].Position.Offset(x: 1)]);
+            }
         }
     }
 
-    [Fact]
+    [TestMethod]
     public void Every_sign_fits_four_short_lines()
     {
         foreach (var (_, commands) in Builder.Procedures())
         {
-            Assert.All(commands.Sections(), section => Assert.False(string.IsNullOrWhiteSpace(section.Name)));
+            foreach (var (name, _) in commands.Sections())
+            {
+                Assert.IsFalse(string.IsNullOrWhiteSpace(name));
+            }
         }
 
-        Assert.All(World.Signs.Values, sign =>
+        foreach (var sign in World.Signs.Values)
         {
             var lines = sign.Text.Split((char)10);
 
-            Assert.InRange(lines.Length, 1, MastermindWorldBuilder.SignLines);
-            Assert.All(lines, line => Assert.InRange(line.Length, 1, MastermindWorldBuilder.SignLineLength));
-        });
+            Assert.IsInRange(1, MastermindWorldBuilder.SignLines, lines.Length);
+            foreach (var line in lines)
+            {
+                Assert.IsInRange(1, MastermindWorldBuilder.SignLineLength, line.Length);
+            }
+        }
     }
 
-    [Fact]
+    [TestMethod]
     public void Most_commands_are_described_with_their_arguments()
     {
         foreach (var (_, commands) in Builder.Procedures())
         {
             var described = Enumerable.Range(0, commands.Count).Count(i => commands.DescriptionOf(i).Length > 0);
 
-            Assert.True(described * 10 >= commands.Count * 9);
+            Assert.IsTrue(described * 10 >= commands.Count * 9);
         }
 
         var submit = Builder.Procedures().Single(p => p.Control == Control.Submit).Commands;

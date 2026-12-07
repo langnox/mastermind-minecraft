@@ -1,10 +1,11 @@
 namespace MastermindMinecraft.Tests;
 
-public class ScoringCommandTests
+[TestClass]
+public sealed class ScoringCommandTests
 {
     private static readonly GameRules Rules = GameRules.Standard;
 
-    [Fact]
+    [TestMethod]
     public void Scoring_commands_match_calculator_for_every_secret_and_guess()
     {
         var simulator = new ScoreboardSimulator(ScoringProcedure.Build(Rules));
@@ -44,7 +45,7 @@ public class ScoringCommandTests
         }
     }
 
-    [Fact]
+    [TestMethod]
     public void Gated_scoring_commands_behave_the_same()
     {
         var gated = ScoringProcedure.Build(Rules).When(Scoreboard.Matches(Scoreboard.Filled, "4"));
@@ -65,7 +66,7 @@ public class ScoringCommandTests
         scores[filled] = 4;
         simulator.Run(scores);
 
-        Assert.Equal((2, 2), (scores[black], scores[white]));
+        Assert.AreEqual((2, 2), (scores[black], scores[white]));
     }
 
     private static void Decode(int value, int[] code)
