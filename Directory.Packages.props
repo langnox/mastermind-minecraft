@@ -1,0 +1,12 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="fNbt" Version="2.1.0" />
+    <PackageVersion Include="FluentAssertions" Version="8.11.0" />
+  </ItemGroup>
+
+</Project>
